@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Analytics</h1>
+    <p>Track your email performance</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-paper-plane"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_emails }}</h3>
+            <p>Emails Sent</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-envelope-open"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_opens }}</h3>
+            <p>Opens ({{ open_rate }}%)</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-mouse-pointer"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_clicks }}</h3>
+            <p>Clicks ({{ click_rate }}%)</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <i class="fas fa-exclamation-circle"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_bounces }}</h3>
+            <p>Bounces ({{ bounce_rate }}%)</p>
+        </div>
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- Chart -->
+    <div class="content-card full-width">
+        <div class="card-header">
+            <h2><i class="fas fa-chart-line"></i> Activity (Last 14 Days)</h2>
+        </div>
+        <div class="card-content">
+            <canvas id="activityChart" height="100"></canvas>
+        </div>
+    </div>
+    
+    <!-- Bounce Analysis -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-exclamation-triangle"></i> Bounce Analysis</h2>
+        </div>
+        <div class="card-content">
+            <div class="bounce-stats">
+                <div class="bounce-item">
+                    <span class="label">Hard Bounces</span>
+                    <span class="value hard">{{ hard_bounces }}</span>
+                    <span class="desc">Permanent failures (invalid email)</span>
+                </div>
+                <div class="bounce-item">
+                    <span class="label">Soft Bounces</span>
+                    <span class="value soft">{{ soft_bounces }}</span>
+                    <span class="desc">Temporary failures (inbox full)</span>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="bounceChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Campaigns -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-trophy"></i> Top Campaigns</h2>
+        </div>
+        <div class="card-content">
+            {% if top_campaigns %}
+            <div class="top-campaigns">
+                {% for campaign in top_campaigns %}
+                <div class="campaign-item">
+                    <div class="rank">{{ loop.index }}</div>
+                    <div class="details">
+                        <h4>{{ campaign.name }}</h4>
+                        <p>{{ campaign.sent_count }} sent, {{ campaign.open_count }} opens</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="no-data">No campaigns yet</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Recent Events -->
+    <div class="content-card full-width">
+        <div class="card-header">
+            <h2><i class="fas fa-history"></i> Recent Events</h2>
+        </div>
+        <div class="card-content">
+            {% if recent_events %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Campaign</th>
+                        <th>Email</th>
+                        <th>Details</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in recent_events %}
+                    <tr>
+                        <td>
+                            <span class="event-type event-{{ event.event_type }}">
+                                <i class="fas fa-{% if event.event_type == 'open' %}envelope-open{% elif event.event_type == 'click' %}mouse-pointer{% elif event.event_type == 'bounce' %}exclamation-circle{% elif event.event_type == 'unsubscribe' %}user-times{% else %}check{% endif %}"></i>
+                                {{ event.event_type }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if event.campaign %}
+                            <a href="{{ url_for('campaigns.detail', campaign_id=event.campaign.id) }}">
+                                {{ event.campaign.name|truncate(20, true) }}
+                            </a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ event.contact.email if event.contact else '-' }}</td>
+                        <td>
+                            {% if event.bounce_type %}
+                            <span class="badge badge-{{ 'danger' if event.bounce_type == 'hard' else 'warning' }}">
+                                {{ event.bounce_type }} bounce
+                            </span>
+                            {% elif event.link %}
+                            <a href="{{ event.link }}" target="_blank">{{ event.link|truncate(30, true) }}</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ event.timestamp.strftime('%b %d, %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="no-data">No events yet. Events will appear here when emails are tracked.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Activity Chart
+const activityCtx = document.getElementById('activityChart').getContext('2d');
+new Chart(activityCtx, {
+    type: 'line',
+    data: {
+        labels: [{% for stat in daily_stats %}'{{ stat.label }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [
+            {
+                label: 'Opens',
+                data: [{% for stat in daily_stats %}{{ stat.opens }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                tension: 0.4,
+                fill: true
+            },
+            {
+                label: 'Clicks',
+                data: [{% for stat in daily_stats %}{{ stat.clicks }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.4,
+                fill: true
+            },
+            {
+                label: 'Bounces',
+                data: [{% for stat in daily_stats %}{{ stat.bounces }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: '#ef4444',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                tension: 0.4,
+                fill: true
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                labels: { color: '#8b949e' }
+            }
+        },
+        scales: {
+            x: {
+                grid: { color: 'rgba(139, 148, 158, 0.1)' },
+                ticks: { color: '#8b949e' }
+            },
+            y: {
+                grid: { color: 'rgba(139, 148, 158, 0.1)' },
+                ticks: { color: '#8b949e' }
+            }
+        }
+    }
+});
+
+// Bounce Chart
+const bounceCtx = document.getElementById('bounceChart').getContext('2d');
+new Chart(bounceCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Hard Bounces', 'Soft Bounces'],
+        datasets: [{
+            data: [{{ hard_bounces }}, {{ soft_bounces }}],
+            backgroundColor: ['#ef4444', '#f59e0b'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: '#8b949e' }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

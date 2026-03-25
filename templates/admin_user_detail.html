@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ user.username }} - Admin - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('admin.users') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Users
+    </a>
+    <h1>{{ user.username }}</h1>
+</div>
+
+<!-- User Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-bullhorn"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ campaigns|length }}</h3>
+            <p>Campaigns</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-paper-plane"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_emails }}</h3>
+            <p>Emails Sent</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-file-code"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ templates|length }}</h3>
+            <p>Templates</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon {% if user.is_verified %}green{% else %}red{% endif %}">
+            <i class="fas fa-{% if user.is_verified %}check-circle{% else %}times-circle{% endif %}"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{% if user.is_verified %}Active{% else %}Blocked{% endif %}</h3>
+            <p>Status</p>
+        </div>
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- User Details -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-user"></i> User Details</h2>
+        </div>
+        <div class="card-content">
+            <div class="user-detail-list">
+                <div class="detail-row">
+                    <span class="label">Email</span>
+                    <span class="value">{{ user.email }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Username</span>
+                    <span class="value">{{ user.username }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Joined</span>
+                    <span class="value">{{ user.created_at.strftime('%B %d, %Y at %H:%M') }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Last Login</span>
+                    <span class="value">{{ user.last_login.strftime('%B %d, %Y at %H:%M') if user.last_login else 'Never' }}</span>
+                </div>
+            </div>
+            
+            <div class="admin-actions">
+                <button onclick="toggleBlock({{ user.id }})" class="btn {% if user.is_verified %}btn-warning{% else %}btn-success{% endif %}">
+                    <i class="fas fa-{% if user.is_verified %}ban{% else %}check{% endif %}"></i>
+                    {% if user.is_verified %}Block User{% else %}Unblock User{% endif %}
+                </button>
+                <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" 
+                      onsubmit="return confirm('Delete this user and ALL their data?')" style="display:inline">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Delete User
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Settings -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-cog"></i> User Settings</h2>
+        </div>
+        <div class="card-content">
+            {% if settings %}
+            <div class="user-detail-list">
+                <div class="detail-row">
+                    <span class="label">Method</span>
+                    <span class="value">{% if settings.use_api %}API{% else %}SMTP{% endif %}</span>
+                </div>
+                {% if settings.use_api %}
+                <div class="detail-row">
+                    <span class="label">API Key</span>
+                    <span class="value">{{ settings.brevo_api_key[:20] }}...{{ settings.brevo_api_key[-10:] if settings.brevo_api_key and settings.brevo_api_key|length > 30 else 'Not set' }}</span>
+                </div>
+                {% else %}
+                <div class="detail-row">
+                    <span class="label">SMTP Host</span>
+                    <span class="value">{{ settings.smtp_host or 'Not set' }}</span>
+                </div>
+                {% endif %}
+                <div class="detail-row">
+                    <span class="label">Sender Name</span>
+                    <span class="value">{{ settings.sender_name or 'Not set' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Sender Email</span>
+                    <span class="value">{{ settings.sender_email or 'Not set' }}</span>
+                </div>
+            </div>
+            {% else %}
+            <p class="no-data">User has not configured settings yet</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Campaigns -->
+    <div class="content-card full-width">
+        <div class="card-header">
+            <h2><i class="fas fa-paper-plane"></i> Campaigns ({{ campaigns|length }})</h2>
+        </div>
+        <div class="card-content">
+            {% if campaigns %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th>Sent</th>
+                        <th>Opens</th>
+                        <th>Clicks</th>
+                        <th>Bounces</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for campaign in campaigns %}
+                    <tr>
+                        <td>{{ campaign.name }}</td>
+                        <td><span class="status-badge status-{{ campaign.status }}">{{ campaign.status }}</span></td>
+                        <td>{{ campaign.sent_count }}</td>
+                        <td>{{ campaign.open_count }}</td>
+                        <td>{{ campaign.click_count }}</td>
+                        <td>{{ campaign.bounce_count }}</td>
+                        <td>{{ campaign.created_at.strftime('%b %d, %Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="no-data">No campaigns yet</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleBlock(userId) {
+    fetch(`/admin/users/${userId}/toggle-block`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+</script>
+{% endblock %}
+
+{% block head %}
+<style>
+.user-detail-list {
+    background: var(--bg-tertiary);
+    border-radius: var(--border-radius);
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-row .label {
+    color: var(--text-secondary);
+}
+
+.detail-row .value {
+    font-weight: 500;
+}
+
+.admin-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+</style>
+{% endblock %}

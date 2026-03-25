@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Dashboard</h1>
+    <p>Welcome back, {{ current_user.username }}!</p>
+</div>
+
+{% if not has_settings %}
+<div class="alert alert-warning">
+    <i class="fas fa-exclamation-triangle"></i>
+    <div>
+        <strong>Setup Required</strong>
+        <p>Please configure your Brevo API settings to start sending campaigns.</p>
+    </div>
+    <a href="{{ url_for('settings.index') }}" class="btn btn-sm">Configure Now</a>
+</div>
+{% endif %}
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-paper-plane"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_sent }}</h3>
+            <p>Emails Sent</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-envelope-open"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_opens }}</h3>
+            <p>Total Opens</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-mouse-pointer"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_clicks }}</h3>
+            <p>Total Clicks</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <i class="fas fa-exclamation-circle"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ total_bounces }}</h3>
+            <p>Bounces</p>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+    <a href="{{ url_for('campaigns.new') }}" class="action-card">
+        <i class="fas fa-plus-circle"></i>
+        <span>New Campaign</span>
+    </a>
+    <a href="{{ url_for('templates.new') }}" class="action-card">
+        <i class="fas fa-file-code"></i>
+        <span>New Template</span>
+    </a>
+    <a href="{{ url_for('analytics.index') }}" class="action-card">
+        <i class="fas fa-chart-line"></i>
+        <span>View Analytics</span>
+    </a>
+    <a href="{{ url_for('settings.index') }}" class="action-card">
+        <i class="fas fa-cog"></i>
+        <span>Settings</span>
+    </a>
+</div>
+
+<!-- Content Grid -->
+<div class="content-grid">
+    <!-- Recent Campaigns -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-history"></i> Recent Campaigns</h2>
+            <a href="{{ url_for('campaigns.index') }}" class="btn btn-sm">View All</a>
+        </div>
+        <div class="card-content">
+            {% if recent_campaigns %}
+            <div class="campaign-list">
+                {% for campaign in recent_campaigns %}
+                <div class="campaign-item">
+                    <div class="campaign-info">
+                        <h4>{{ campaign.name }}</h4>
+                        <span class="campaign-date">{{ campaign.created_at.strftime('%b %d, %Y') }}</span>
+                    </div>
+                    <div class="campaign-stats">
+                        <span class="status-badge status-{{ campaign.status }}">{{ campaign.status }}</span>
+                        <span class="stat">{{ campaign.sent_count }} sent</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <p>No campaigns yet</p>
+                <a href="{{ url_for('campaigns.new') }}" class="btn btn-primary">Create First Campaign</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-chart-pie"></i> Overview</h2>
+        </div>
+        <div class="card-content">
+            <div class="overview-stats">
+                <div class="overview-item">
+                    <span class="label">Total Campaigns</span>
+                    <span class="value">{{ total_campaigns }}</span>
+                </div>
+                <div class="overview-item">
+                    <span class="label">Sent Campaigns</span>
+                    <span class="value">{{ sent_campaigns }}</span>
+                </div>
+                <div class="overview-item">
+                    <span class="label">Templates</span>
+                    <span class="value">{{ total_templates }}</span>
+                </div>
+            </div>
+            
+            {% if total_sent > 0 %}
+            <div class="rate-bars">
+                <div class="rate-item">
+                    <span class="rate-label">Open Rate</span>
+                    <div class="rate-bar">
+                        <div class="rate-fill green" style="width: {{ (total_opens / total_sent * 100)|round(1) if total_sent > 0 else 0 }}%"></div>
+                    </div>
+                    <span class="rate-value">{{ (total_opens / total_sent * 100)|round(1) if total_sent > 0 else 0 }}%</span>
+                </div>
+                <div class="rate-item">
+                    <span class="rate-label">Click Rate</span>
+                    <div class="rate-bar">
+                        <div class="rate-fill blue" style="width: {{ (total_clicks / total_sent * 100)|round(1) if total_sent > 0 else 0 }}%"></div>
+                    </div>
+                    <span class="rate-value">{{ (total_clicks / total_sent * 100)|round(1) if total_sent > 0 else 0 }}%</span>
+                </div>
+                <div class="rate-item">
+                    <span class="rate-label">Bounce Rate</span>
+                    <div class="rate-bar">
+                        <div class="rate-fill red" style="width: {{ (total_bounces / total_sent * 100)|round(1) if total_sent > 0 else 0 }}%"></div>
+                    </div>
+                    <span class="rate-value">{{ (total_bounces / total_sent * 100)|round(1) if total_sent > 0 else 0 }}%</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

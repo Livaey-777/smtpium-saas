@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Settings</h1>
+    <p>Configure your Brevo API and SMTP settings</p>
+</div>
+
+<div class="settings-container">
+    <form method="POST" class="settings-form">
+        <!-- Method Selection -->
+        <div class="settings-section">
+            <h2><i class="fas fa-plug"></i> Connection Method</h2>
+            <div class="method-selector">
+                <label class="method-option {% if settings.use_api or not settings.use_api is defined %}selected{% endif %}">
+                    <input type="radio" name="method" value="api" {% if settings.use_api or not settings.use_api is defined %}checked{% endif %}>
+                    <div class="method-content">
+                        <i class="fas fa-key"></i>
+                        <span class="method-title">Brevo API</span>
+                        <span class="method-desc">Recommended - Easier setup</span>
+                    </div>
+                </label>
+                <label class="method-option {% if settings.use_api == false %}selected{% endif %}">
+                    <input type="radio" name="method" value="smtp" {% if settings.use_api == false %}checked{% endif %}>
+                    <div class="method-content">
+                        <i class="fas fa-server"></i>
+                        <span class="method-title">SMTP</span>
+                        <span class="method-desc">Classic configuration</span>
+                    </div>
+                </label>
+            </div>
+        </div>
+        
+        <!-- API Settings -->
+        <div class="settings-section api-section" {% if settings.use_api == false %}style="display:none"{% endif %}>
+            <h2><i class="fas fa-key"></i> Brevo API Key</h2>
+            <div class="form-group">
+                <label for="brevo_api_key">API Key</label>
+                <div class="input-icon">
+                    <i class="fas fa-key"></i>
+                    <input type="password" id="brevo_api_key" name="brevo_api_key" 
+                           value="{{ settings.brevo_api_key or '' }}" 
+                           placeholder="xkeysib-xxxxxxxx-xxxx-xxxx">
+                </div>
+                <p class="form-hint">
+                    <i class="fas fa-info-circle"></i>
+                    Get your API key from: <a href="https://app.brevo.com/settings/keys/api" target="_blank">Brevo Dashboard → SMTP & API → API Keys</a>
+                </p>
+            </div>
+        </div>
+        
+        <!-- SMTP Settings -->
+        <div class="settings-section smtp-section" {% if settings.use_api or not settings.use_api is defined %}style="display:none"{% endif %}>
+            <h2><i class="fas fa-server"></i> SMTP Configuration</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="smtp_host">SMTP Host</label>
+                    <input type="text" id="smtp_host" name="smtp_host" 
+                           value="{{ settings.smtp_host or 'smtp-relay.brevo.com' }}" 
+                           placeholder="smtp-relay.brevo.com">
+                </div>
+                <div class="form-group">
+                    <label for="smtp_port">Port</label>
+                    <input type="number" id="smtp_port" name="smtp_port" 
+                           value="{{ settings.smtp_port or 587 }}" 
+                           placeholder="587">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="smtp_user">SMTP Username</label>
+                <input type="text" id="smtp_user" name="smtp_user" 
+                       value="{{ settings.smtp_user or '' }}" 
+                       placeholder="Your Brevo login email">
+            </div>
+            <div class="form-group">
+                <label for="smtp_pass">SMTP Password</label>
+                <input type="password" id="smtp_pass" name="smtp_pass" 
+                       value="{{ settings.smtp_pass or '' }}" 
+                       placeholder="Your SMTP key">
+            </div>
+        </div>
+        
+        <!-- Sender Info -->
+        <div class="settings-section">
+            <h2><i class="fas fa-user"></i> Sender Information</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sender_name">Sender Name</label>
+                    <input type="text" id="sender_name" name="sender_name" 
+                           value="{{ settings.sender_name or '' }}" 
+                           placeholder="Your Company Name">
+                </div>
+                <div class="form-group">
+                    <label for="sender_email">Sender Email</label>
+                    <input type="email" id="sender_email" name="sender_email" 
+                           value="{{ settings.sender_email or '' }}" 
+                           placeholder="noreply@yourdomain.com">
+                </div>
+            </div>
+            <p class="form-hint">
+                <i class="fas fa-info-circle"></i>
+                This email must be verified in your Brevo account.
+            </p>
+        </div>
+        
+        <!-- Webhook URL -->
+        <div class="settings-section">
+            <h2><i class="fas fa-link"></i> Webhook URL</h2>
+            <div class="webhook-info">
+                <p>Configure this URL in your Brevo webhook settings to receive tracking events:</p>
+                <div class="webhook-url">
+                    <code>{{ webhook_url }}</code>
+                    <button type="button" class="btn btn-sm copy-btn" onclick="copyToClipboard('{{ webhook_url }}')">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="settings-actions">
+            <button type="button" class="btn btn-secondary" onclick="testConnection()">
+                <i class="fas fa-plug"></i> Test Connection
+            </button>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Save Settings
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Account Settings Link -->
+<div class="settings-footer">
+    <a href="{{ url_for('settings.account') }}" class="btn btn-outline">
+        <i class="fas fa-user-cog"></i> Account Settings
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function testConnection() {
+    fetch('{{ url_for("settings.test") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message);
+        } else {
+            alert('❌ ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('❌ Connection failed: ' + error);
+    });
+}
+
+// Toggle method sections
+document.querySelectorAll('input[name="method"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        document.querySelector('.api-section').style.display = this.value === 'api' ? 'block' : 'none';
+        document.querySelector('.smtp-section').style.display = this.value === 'smtp' ? 'block' : 'none';
+        
+        document.querySelectorAll('.method-option').forEach(opt => opt.classList.remove('selected'));
+        this.closest('.method-option').classList.add('selected');
+    });
+});
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text);
+    alert('Copied to clipboard!');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Account Settings - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('settings.index') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Settings
+    </a>
+    <h1>Account Settings</h1>
+</div>
+
+<div class="settings-container">
+    <!-- Update Profile -->
+    <div class="settings-section">
+        <h2><i class="fas fa-user"></i> Profile Information</h2>
+        <form method="POST">
+            <input type="hidden" name="action" value="update_profile">
+            
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" 
+                       value="{{ current_user.username }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" 
+                       value="{{ current_user.email }}" disabled>
+                <p class="form-hint">Email cannot be changed</p>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Update Profile
+            </button>
+        </form>
+    </div>
+    
+    <!-- Change Password -->
+    <div class="settings-section">
+        <h2><i class="fas fa-lock"></i> Change Password</h2>
+        <form method="POST">
+            <input type="hidden" name="action" value="change_password">
+            
+            <div class="form-group">
+                <label for="current_password">Current Password</label>
+                <input type="password" id="current_password" name="current_password" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="new_password">New Password</label>
+                <input type="password" id="new_password" name="new_password" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="confirm_password">Confirm New Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-key"></i> Change Password
+            </button>
+        </form>
+    </div>
+    
+    <!-- Account Info -->
+    <div class="settings-section">
+        <h2><i class="fas fa-info-circle"></i> Account Information</h2>
+        <div class="account-info">
+            <div class="info-row">
+                <span class="label">Account Created</span>
+                <span class="value">{{ current_user.created_at.strftime('%B %d, %Y') }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Last Login</span>
+                <span class="value">{{ current_user.last_login.strftime('%B %d, %Y at %H:%M') if current_user.last_login else 'Never' }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Account Status</span>
+                <span class="value">
+                    <span class="status-badge status-sent">Active</span>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<style>
+.account-info {
+    background: var(--bg-tertiary);
+    border-radius: var(--border-radius);
+    padding: 15px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-row .label {
+    color: var(--text-secondary);
+}
+
+.info-row .value {
+    font-weight: 500;
+}
+</style>
+{% endblock %}

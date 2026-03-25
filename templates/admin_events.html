@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}All Events - Admin - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('admin.dashboard') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+    <h1><i class="fas fa-history"></i> All Events</h1>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>User</th>
+                <th>Campaign</th>
+                <th>Email</th>
+                <th>Details</th>
+                <th>IP</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for event in events.items %}
+            <tr>
+                <td>
+                    <span class="event-type event-{{ event.event_type }}">
+                        <i class="fas fa-{% if event.event_type == 'open' %}envelope-open{% elif event.event_type == 'click' %}mouse-pointer{% elif event.event_type == 'bounce' %}exclamation-circle{% elif event.event_type == 'unsubscribe' %}user-times{% else %}check{% endif %}"></i>
+                        {{ event.event_type }}
+                    </span>
+                </td>
+                <td>
+                    {% if event.campaign %}
+                    <a href="{{ url_for('admin.user_detail', user_id=event.campaign.user.id) }}">
+                        {{ event.campaign.user.email|truncate(20, true) }}
+                    </a>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if event.campaign %}
+                    <a href="{{ url_for('campaigns.detail', campaign_id=event.campaign.id) }}">
+                        {{ event.campaign.name|truncate(20, true) }}
+                    </a>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>{{ event.contact.email if event.contact else '-' }}</td>
+                <td>
+                    {% if event.bounce_type %}
+                    <span class="badge badge-{{ 'danger' if event.bounce_type == 'hard' else 'warning' }}">
+                        {{ event.bounce_type }} bounce
+                    </span>
+                    {% elif event.link %}
+                    <a href="{{ event.link }}" target="_blank" title="{{ event.link }}">
+                        {{ event.link|truncate(25, true) }}
+                    </a>
+                    {% elif event.reason %}
+                    <span title="{{ event.reason }}">{{ event.reason|truncate(20, true) }}</span>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>{{ event.ip_address or '-' }}</td>
+                <td>{{ event.timestamp.strftime('%b %d, %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if events.pages > 1 %}
+<div class="pagination">
+    {% if events.has_prev %}
+    <a href="{{ url_for('admin.events', page=events.prev_num) }}" class="btn btn-sm">
+        <i class="fas fa-chevron-left"></i> Previous
+    </a>
+    {% endif %}
+    
+    <span class="page-info">Page {{ events.page }} of {{ events.pages }}</span>
+    
+    {% if events.has_next %}
+    <a href="{{ url_for('admin.events', page=events.next_num) }}" class="btn btn-sm">
+        Next <i class="fas fa-chevron-right"></i>
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

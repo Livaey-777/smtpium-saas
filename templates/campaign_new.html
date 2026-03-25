@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}New Campaign - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('campaigns.index') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Campaigns
+    </a>
+    <h1>New Campaign</h1>
+</div>
+
+<form method="POST" class="campaign-form">
+    <div class="form-section">
+        <h2><i class="fas fa-info-circle"></i> Campaign Details</h2>
+        
+        <div class="form-group">
+            <label for="name">Campaign Name</label>
+            <input type="text" id="name" name="name" placeholder="e.g., Newsletter January 2024" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="template_id">Use Template (Optional)</label>
+            <select id="template_id" name="template_id">
+                <option value="">-- Select Template or Enter Custom Content Below --</option>
+                {% for template in templates %}
+                <option value="{{ template.id }}">{{ template.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    
+    <div class="form-section">
+        <h2><i class="fas fa-heading"></i> Email Subjects (Enter 3 subjects, one per line)</h2>
+        <p class="form-hint">A random subject will be selected when sending. This helps with A/B testing.</p>
+        
+        <div class="form-group">
+            <textarea id="subjects" name="subjects" rows="4" 
+                      placeholder="Subject 1: Your Security Audit is Ready
+Subject 2: Important: Security Issues Found
+Subject 3: Action Required: Domain Security"></textarea>
+        </div>
+    </div>
+    
+    <div class="form-section">
+        <h2><i class="fas fa-code"></i> Email Bodies (Enter 3 HTML bodies separated by ===BODY===)</h2>
+        <p class="form-hint">A random body will be selected. Use <code>{{unsubscribe_url}}</code> for unsubscribe links.</p>
+        
+        <div class="form-group">
+            <textarea id="bodies" name="bodies" rows="15" 
+                      placeholder="<html>
+<body>
+    <h1>Email Body 1</h1>
+    <p>Your content here...</p>
+    <a href='{{unsubscribe_url}}'>Unsubscribe</a>
+</body>
+</html>
+===BODY===
+<html>
+<body>
+    <h1>Email Body 2</h1>
+    <p>Different content...</p>
+    <a href='{{unsubscribe_url}}'>Unsubscribe</a>
+</body>
+</html>
+===BODY===
+<html>
+<body>
+    <h1>Email Body 3</h1>
+    <p>Another variation...</p>
+    <a href='{{unsubscribe_url}}'>Unsubscribe</a>
+</body>
+</html>"></textarea>
+        </div>
+    </div>
+    
+    <div class="form-actions">
+        <a href="{{ url_for('campaigns.index') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Create Campaign
+        </button>
+    </div>
+</form>
+
+<script>
+// When template is selected, fill in subjects and bodies
+document.getElementById('template_id').addEventListener('change', function() {
+    if (this.value) {
+        fetch(`/templates/${this.value}/preview`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('subjects').value = data.subjects.join('\n');
+                document.getElementById('bodies').value = data.bodies.join('\n\n===BODY===\n\n');
+            });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}All Campaigns - Admin - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('admin.dashboard') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+    <h1><i class="fas fa-paper-plane"></i> All Campaigns</h1>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Campaign</th>
+                <th>User</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Sent</th>
+                <th>Opens</th>
+                <th>Clicks</th>
+                <th>Bounces</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for campaign in campaigns.items %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('campaigns.detail', campaign_id=campaign.id) }}">
+                        {{ campaign.name }}
+                    </a>
+                </td>
+                <td>
+                    <a href="{{ url_for('admin.user_detail', user_id=campaign.user.id) }}">
+                        {{ campaign.user.email }}
+                    </a>
+                </td>
+                <td><span class="status-badge status-{{ campaign.status }}">{{ campaign.status }}</span></td>
+                <td>{{ campaign.total_emails }}</td>
+                <td>{{ campaign.sent_count }}</td>
+                <td>{{ campaign.open_count }}</td>
+                <td>{{ campaign.click_count }}</td>
+                <td>{{ campaign.bounce_count }}</td>
+                <td>{{ campaign.created_at.strftime('%b %d, %Y') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if campaigns.pages > 1 %}
+<div class="pagination">
+    {% if campaigns.has_prev %}
+    <a href="{{ url_for('admin.campaigns', page=campaigns.prev_num) }}" class="btn btn-sm">
+        <i class="fas fa-chevron-left"></i> Previous
+    </a>
+    {% endif %}
+    
+    <span class="page-info">Page {{ campaigns.page }} of {{ campaigns.pages }}</span>
+    
+    {% if campaigns.has_next %}
+    <a href="{{ url_for('admin.campaigns', page=campaigns.next_num) }}" class="btn btn-sm">
+        Next <i class="fas fa-chevron-right"></i>
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

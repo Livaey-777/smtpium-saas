@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ campaign.name }} - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('campaigns.index') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Campaigns
+    </a>
+    <h1>{{ campaign.name }}</h1>
+    <span class="status-badge status-{{ campaign.status }}">{{ campaign.status }}</span>
+</div>
+
+<!-- Campaign Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ campaign.total_emails }}</h3>
+            <p>Total Contacts</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ campaign.sent_count }}</h3>
+            <p>Sent</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-envelope-open"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ campaign.open_count }}</h3>
+            <p>Opens</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ campaign.bounce_count }}</h3>
+            <p>Bounces</p>
+        </div>
+    </div>
+</div>
+
+<div class="content-grid">
+    <!-- Campaign Details -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-file-alt"></i> Campaign Content</h2>
+        </div>
+        <div class="card-content">
+            <div class="detail-item">
+                <label>Subject (Selected)</label>
+                <p>{{ campaign.subject }}</p>
+            </div>
+            
+            <div class="detail-item">
+                <label>All Subjects</label>
+                <ul class="subject-list">
+                    {% for subject in campaign.all_subjects.split('\n') if subject.strip() %}
+                    <li class="{% if subject.strip() == campaign.subject %}selected{% endif %}">
+                        {{ subject.strip() }}
+                        {% if subject.strip() == campaign.subject %}<span class="badge">Selected</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            
+            <div class="detail-item">
+                <label>Email Body Preview</label>
+                <div class="body-preview">
+                    {{ campaign.body|truncate(500, true)|safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contacts -->
+    <div class="content-card">
+        <div class="card-header">
+            <h2><i class="fas fa-address-book"></i> Contacts ({{ contacts|length }})</h2>
+        </div>
+        <div class="card-content">
+            {% if campaign.status == 'draft' %}
+            <form method="POST" action="{{ url_for('campaigns.add_contacts', campaign_id=campaign.id) }}" 
+                  class="add-contacts-form" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label>Add Contacts (email, name per line or CSV)</label>
+                    <textarea name="contacts" rows="4" 
+                              placeholder="email1@example.com, John Doe
+email2@example.com, Jane Smith"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Or Upload CSV</label>
+                    <input type="file" name="csv_file" accept=".csv">
+                </div>
+                
+                <button type="submit" class="btn btn-secondary">
+                    <i class="fas fa-plus"></i> Add Contacts
+                </button>
+            </form>
+            {% endif %}
+            
+            {% if contacts %}
+            <div class="contacts-list">
+                {% for contact in contacts[:20] %}
+                <div class="contact-item">
+                    <span class="contact-email">{{ contact.email }}</span>
+                    <span class="status-badge status-{{ contact.status }}">{{ contact.status }}</span>
+                </div>
+                {% endfor %}
+                {% if contacts|length > 20 %}
+                <p class="more-info">... and {{ contacts|length - 20 }} more contacts</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Send Campaign -->
+{% if campaign.status == 'draft' and campaign.total_emails > 0 %}
+<div class="send-section">
+    <div class="send-info">
+        <h3>Ready to Send</h3>
+        <p>This campaign has {{ campaign.total_emails }} contacts ready to receive emails.</p>
+    </div>
+    <button onclick="sendCampaign()" class="btn btn-success btn-lg">
+        <i class="fas fa-paper-plane"></i> Send Campaign
+    </button>
+</div>
+{% endif %}
+
+<!-- Sending Progress -->
+{% if campaign.status == 'sending' %}
+<div class="progress-section">
+    <h3>Sending Progress</h3>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+    </div>
+    <p id="progress-text">Preparing to send...</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function sendCampaign() {
+    if (!confirm('Are you sure you want to send this campaign? This action cannot be undone.')) {
+        return;
+    }
+    
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+    
+    fetch('{{ url_for("campaigns.send", campaign_id=campaign.id) }}', {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message);
+            location.reload();
+        } else {
+            alert('❌ ' + data.message);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Campaign';
+        }
+    })
+    .catch(error => {
+        alert('❌ Error: ' + error);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Campaign';
+    });
+}
+
+{% if campaign.status == 'sending' %}
+// Update progress
+setInterval(function() {
+    fetch('{{ url_for("campaigns.progress", campaign_id=campaign.id) }}')
+        .then(response => response.json())
+        .then(data => {
+            const percent = (data.sent / data.total * 100).toFixed(0);
+            document.getElementById('progress-fill').style.width = percent + '%';
+            document.getElementById('progress-text').textContent = 
+                `${data.sent} of ${data.total} emails sent`;
+            
+            if (data.status === 'sent') {
+                location.reload();
+            }
+        });
+}, 2000);
+{% endif %}
+</script>
+{% endblock %}

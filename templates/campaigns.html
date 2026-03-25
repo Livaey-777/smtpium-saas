@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Campaigns - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Campaigns</h1>
+    <a href="{{ url_for('campaigns.new') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> New Campaign
+    </a>
+</div>
+
+{% if campaigns %}
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Sent</th>
+                <th>Opens</th>
+                <th>Clicks</th>
+                <th>Bounces</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for campaign in campaigns %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('campaigns.detail', campaign_id=campaign.id) }}" class="campaign-name">
+                        {{ campaign.name }}
+                    </a>
+                </td>
+                <td>
+                    <span class="status-badge status-{{ campaign.status }}">{{ campaign.status }}</span>
+                </td>
+                <td>{{ campaign.sent_count }} / {{ campaign.total_emails }}</td>
+                <td>
+                    <span class="stat-green">{{ campaign.open_count }}</span>
+                    {% if campaign.sent_count > 0 %}
+                    <small>({{ (campaign.open_count / campaign.sent_count * 100)|round(1) }}%)</small>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="stat-blue">{{ campaign.click_count }}</span>
+                </td>
+                <td>
+                    <span class="stat-red">{{ campaign.bounce_count }}</span>
+                </td>
+                <td>{{ campaign.created_at.strftime('%b %d, %Y') }}</td>
+                <td>
+                    <div class="action-buttons">
+                        <a href="{{ url_for('campaigns.detail', campaign_id=campaign.id) }}" class="btn btn-sm btn-icon" title="View">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <form method="POST" action="{{ url_for('campaigns.delete', campaign_id=campaign.id) }}" 
+                              onsubmit="return confirm('Delete this campaign?')" style="display:inline">
+                            <button type="submit" class="btn btn-sm btn-icon btn-danger" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state-large">
+    <i class="fas fa-paper-plane"></i>
+    <h2>No Campaigns Yet</h2>
+    <p>Create your first email campaign to get started.</p>
+    <a href="{{ url_for('campaigns.new') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Create Campaign
+    </a>
+</div>
+{% endif %}
+{% endblock %}

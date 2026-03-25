@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Templates - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Templates</h1>
+    <a href="{{ url_for('templates.new') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> New Template
+    </a>
+</div>
+
+{% if templates %}
+<div class="templates-grid">
+    {% for template in templates %}
+    <div class="template-card">
+        <div class="template-header">
+            <h3>{{ template.name }}</h3>
+            <span class="template-date">{{ template.created_at.strftime('%b %d, %Y') }}</span>
+        </div>
+        
+        <div class="template-info">
+            <div class="info-item">
+                <i class="fas fa-heading"></i>
+                <span>{{ template.get_subjects_list()|length }} Subjects</span>
+            </div>
+            <div class="info-item">
+                <i class="fas fa-code"></i>
+                <span>{{ template.get_bodies_list()|length }} Bodies</span>
+            </div>
+        </div>
+        
+        <div class="template-subjects">
+            {% for subject in template.get_subjects_list()[:3] %}
+            <p class="subject-preview">{{ subject|truncate(50, true) }}</p>
+            {% endfor %}
+        </div>
+        
+        <div class="template-actions">
+            <a href="{{ url_for('templates.edit', template_id=template.id) }}" class="btn btn-sm">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <form method="POST" action="{{ url_for('templates.delete', template_id=template.id) }}" 
+                  onsubmit="return confirm('Delete this template?')" style="display:inline">
+                <button type="submit" class="btn btn-sm btn-danger">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state-large">
+    <i class="fas fa-file-code"></i>
+    <h2>No Templates Yet</h2>
+    <p>Create reusable email templates with multiple subjects and bodies.</p>
+    <a href="{{ url_for('templates.new') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Create Template
+    </a>
+</div>
+{% endif %}
+{% endblock %}

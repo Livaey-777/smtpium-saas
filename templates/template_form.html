@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if template %}Edit Template{% else %}New Template{% endif %} - SMTPIUM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('templates.index') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Templates
+    </a>
+    <h1>{% if template %}Edit Template{% else %}New Template{% endif %}</h1>
+</div>
+
+<form method="POST" class="template-form">
+    <div class="form-section">
+        <h2><i class="fas fa-info-circle"></i> Template Details</h2>
+        
+        <div class="form-group">
+            <label for="name">Template Name</label>
+            <input type="text" id="name" name="name" 
+                   value="{{ template.name or '' }}" 
+                   placeholder="e.g., Welcome Email, Newsletter, Promotional" required>
+        </div>
+    </div>
+    
+    <div class="form-section">
+        <h2><i class="fas fa-heading"></i> Email Subjects</h2>
+        <p class="form-hint">Enter 3 different subject lines (one per line). A random one will be selected when creating campaigns.</p>
+        
+        <div class="form-group">
+            <textarea id="subjects" name="subjects" rows="5" required>{% if template %}{{ template.subjects }}{% endif %}</textarea>
+        </div>
+        
+        <div class="subjects-preview">
+            <p>Preview:</p>
+            <ol>
+                <li>Subject variation 1</li>
+                <li>Subject variation 2</li>
+                <li>Subject variation 3</li>
+            </ol>
+        </div>
+    </div>
+    
+    <div class="form-section">
+        <h2><i class="fas fa-code"></i> Email Bodies</h2>
+        <p class="form-hint">
+            Enter 3 HTML email bodies separated by <code>===BODY===</code>. 
+            Use <code>{{unsubscribe_url}}</code> for the unsubscribe link.
+        </p>
+        
+        <div class="form-group">
+            <textarea id="bodies" name="bodies" rows="20" required>{% if template %}{{ template.bodies }}{% endif %}</textarea>
+        </div>
+    </div>
+    
+    <div class="form-actions">
+        <a href="{{ url_for('templates.index') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> {% if template %}Update Template{% else %}Create Template{% endif %}
+        </button>
+    </div>
+</form>
+
+<div class="help-section">
+    <h3><i class="fas fa-lightbulb"></i> Tips</h3>
+    <ul>
+        <li><strong>3 Subjects:</strong> Write different subject lines to test which gets better open rates.</li>
+        <li><strong>3 Bodies:</strong> Create variations of your email content for A/B testing.</li>
+        <li><strong>Unsubscribe:</strong> Always include <code>{{unsubscribe_url}}</code> in your emails.</li>
+        <li><strong>HTML Format:</strong> Use valid HTML for best rendering across email clients.</li>
+    </ul>
+</div>
+{% endblock %}
